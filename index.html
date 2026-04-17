@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Neon Pursuit</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="mode-base speed-slow">
+    <div id="splashScreen" class="splash-screen" aria-live="polite">
+      <div class="splash-road" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+      <section class="splash-card" aria-label="Neon Pursuit splash">
+        <span class="eyebrow">Runner slot hybrid</span>
+        <img class="splash-logo" src="./assets/ui/logo.svg" alt="Neon Pursuit" />
+        <h1>Run the lanes. Catch the heat.</h1>
+        <p>Pick a lane, dodge hazards, collect symbols, and chase rare max-run hits up to 15,000x.</p>
+        <div class="splash-rules">
+          <div><strong>1x</strong><span>Every paid run costs the bet</span></div>
+          <div><strong>3</strong><span>Hot Route spins</span></div>
+          <div><strong>15K</strong><span>Max multiplier cap</span></div>
+        </div>
+        <div class="splash-actions">
+          <button id="startGameButton" class="primary-button" type="button">Start</button>
+          <button id="splashRulesButton" class="secondary-button" type="button">Paytable</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="tutorialOverlay" class="tutorial-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
+      <section class="tutorial-card">
+        <span class="eyebrow">First run</span>
+        <h2 id="tutorialTitle">Three moves. One chase.</h2>
+        <ul>
+          <li>Tap Left, Center, or Right to steer before pickups reach the catch line.</li>
+          <li>Jump barriers. Slide under drones. A hit run pays 0.</li>
+          <li>High symbols can combo into x2 or x3. MAX is extremely rare.</li>
+        </ul>
+        <button id="closeTutorialButton" class="primary-button" type="button">Run</button>
+      </section>
+    </div>
+
+    <main class="game-shell" aria-label="Neon Pursuit game">
+      <section class="game-hero">
+        <header class="top-hud" aria-label="Game status">
+          <div><span>Bank</span><strong id="balanceValue">500.00</strong></div>
+          <div><span>Bet</span><strong id="betValue">1.00</strong></div>
+          <div><span>Last Win</span><strong id="lastWinValue">0.00</strong></div>
+          <div class="hud-quiet" aria-hidden="true"><span>Biggest</span><strong id="biggestWinValue">0.00</strong></div>
+        </header>
+
+        <section id="runnerViewport" class="runner-viewport" aria-label="Runner viewport" tabindex="0">
+          <div class="city-layer city-layer--back"></div>
+          <div class="city-layer city-layer--mid"></div>
+          <div class="speed-lines"></div>
+
+          <div class="route-panel">
+            <span id="modeEyebrow" class="eyebrow">Base Run</span>
+            <strong id="modeHeadline">Pick a lane. Press RUN.</strong>
+            <p id="modeText">Decent catches pay. Hazards pay zero.</p>
+          </div>
+
+          <div id="bonusLives" class="bonus-lives is-hidden" aria-live="polite">
+            <span>Spins</span>
+            <strong id="bonusLivesValue">3</strong>
+          </div>
+
+          <div id="comboBadge" class="combo-badge is-hidden" aria-live="polite">Combo x2</div>
+
+          <div class="track-shell">
+            <div class="lane-grid" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <div id="symbolStage" class="symbol-stage" aria-hidden="true"></div>
+            <div class="catch-line" aria-hidden="true"></div>
+            <div id="runnerAvatar" class="runner-avatar" aria-hidden="true">
+              <span class="collector-aura"></span>
+              <img src="./assets/symbols/runner_high.svg" alt="" />
+              <div class="collector-meter">
+                <span>Collected</span>
+                <strong id="collectorValue">0.00</strong>
+              </div>
+            </div>
+          </div>
+
+          <canvas id="fxCanvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+          <div id="winPopup" class="win-popup" aria-live="assertive">
+            <span id="winTierLabel">Win</span>
+            <strong id="winPopupValue">0.00</strong>
+          </div>
+
+          <div id="hazardBanner" class="hazard-banner" aria-live="polite">
+            <strong>Hit</strong>
+            <span>Run pays 0</span>
+          </div>
+        </section>
+
+        <section class="progress-card" aria-label="Run progress">
+          <div>
+            <span id="pickupText">Ready</span>
+            <strong id="runStatusText">Choose a lane</strong>
+          </div>
+          <div class="run-bank">
+            <span>Current collect</span>
+            <strong id="runCollectValue">0.00</strong>
+          </div>
+          <div class="progress-track">
+            <span id="progressFill"></span>
+          </div>
+          <div class="mini-stats is-hidden" aria-hidden="true">
+            <span id="statsRunsValue">0 runs</span>
+            <span id="statsRtpValue">0.0x returned</span>
+          </div>
+        </section>
+
+        <section class="mobile-controls" aria-label="Runner controls">
+          <div class="lane-row">
+            <button id="laneLeftButton" class="lane-button" type="button" aria-label="Move left">
+              <span>Left</span><strong>Lane</strong>
+            </button>
+            <button id="runButton" class="run-button" type="button" aria-label="Run selected lane">
+              <span>1x Bet</span><strong>Run</strong>
+            </button>
+            <button id="laneRightButton" class="lane-button" type="button" aria-label="Move right">
+              <span>Right</span><strong>Lane</strong>
+            </button>
+          </div>
+          <button id="laneCenterButton" class="center-button is-selected" type="button" aria-label="Move center">Center Lane</button>
+          <div class="move-row">
+            <button id="jumpButton" class="move-button" type="button" aria-label="Jump hazard">Jump</button>
+            <button id="slideButton" class="move-button" type="button" aria-label="Slide hazard">Slide</button>
+            <button id="autoRunButton" class="move-button" type="button" aria-label="Auto run">Auto 5</button>
+          </div>
+        </section>
+      </section>
+
+      <aside class="side-panel" aria-label="Game controls and buys">
+        <section class="panel-card bet-card">
+          <span class="eyebrow">Bet level</span>
+          <div class="bet-stepper">
+            <button id="betDownButton" class="mini-button" type="button">-</button>
+            <strong id="betLargeValue">1.00</strong>
+            <button id="betUpButton" class="mini-button" type="button">+</button>
+          </div>
+          <div class="speed-row" aria-label="Speed selection">
+            <button id="speedSlowButton" class="speed-button is-active" type="button">Slow</button>
+            <button id="speedTurboButton" class="speed-button" type="button">Turbo</button>
+            <button id="speedSuperButton" class="speed-button" type="button">Super</button>
+          </div>
+        </section>
+
+        <section class="panel-card feature-entry-card">
+          <div class="panel-title">
+            <span class="eyebrow">Features</span>
+            <strong>Buy menu</strong>
+          </div>
+          <button id="openFeatureBuyButton" class="feature-buy-open" type="button" aria-haspopup="dialog">
+            <span>Buy Features</span>
+            <strong>Feature Spins</strong>
+            <small>Hot Route, Endless Run, and Power-Up Collector</small>
+            <i aria-hidden="true">
+              <img src="./assets/symbols/wild.svg" alt="" />
+              <img src="./assets/symbols/orb.svg" alt="" />
+              <img src="./assets/symbols/power-collect.svg" alt="" />
+            </i>
+          </button>
+        </section>
+
+        <section class="panel-card audio-card">
+          <div class="panel-title">
+            <span class="eyebrow">Sound mix</span>
+            <strong>Audio</strong>
+          </div>
+          <button id="soundToggleButton" class="secondary-button" type="button">Sound On</button>
+          <label>Music <input id="musicVolumeInput" type="range" min="0" max="100" value="45" /></label>
+          <label>Effects <input id="sfxVolumeInput" type="range" min="0" max="100" value="65" /></label>
+        </section>
+
+        <section class="panel-card feed-card is-hidden" aria-hidden="true">
+          <div class="panel-title">
+            <span class="eyebrow">Route feed</span>
+            <strong>Last events</strong>
+          </div>
+          <ol id="eventFeed" class="event-feed" aria-live="polite"></ol>
+        </section>
+
+        <section class="panel-actions">
+          <button id="openPaytableButton" class="secondary-button" type="button">Paytable</button>
+          <button id="resetStatsButton" class="secondary-button is-hidden" type="button">Reset Stats</button>
+        </section>
+      </aside>
+    </main>
+
+    <dialog id="featureBuyDialog" class="feature-buy-dialog" aria-labelledby="featureBuyTitle">
+      <div class="dialog-head">
+        <div>
+          <span class="eyebrow">Direct buy</span>
+          <h2 id="featureBuyTitle">Feature Spins</h2>
+        </div>
+        <button id="closeFeatureBuyButton" class="mini-button" type="button" aria-label="Close feature buy menu">X</button>
+      </div>
+      <div class="feature-buy-content">
+        <p class="feature-buy-lede">Pick one feature. Adjust bet here first; costs update instantly and charge on buy.</p>
+        <div class="feature-bet-stepper" aria-label="Feature buy bet level">
+          <span>Bet Level</span>
+          <button id="featureBetDownButton" class="mini-button" type="button" aria-label="Decrease feature buy bet">-</button>
+          <strong id="featureBetValue">1.00</strong>
+          <button id="featureBetUpButton" class="mini-button" type="button" aria-label="Increase feature buy bet">+</button>
+        </div>
+        <div class="feature-buy-grid">
+          <button id="buyHotButton" class="buy-button buy-button--hot" type="button">
+            <span>Feature Spins</span>
+            <strong id="buyHotCost">5x - 5.00</strong>
+            <small>Hot Route: 3 feature spins. Bank pays at the end. Train zeros a run; Wipeout can clear the bank.</small>
+            <i aria-hidden="true"><img src="./assets/symbols/wild.svg" alt="" /><img src="./assets/symbols/shield.svg" alt="" /><img src="./assets/symbols/max.svg" alt="" /></i>
+          </button>
+          <button id="buyEndlessButton" class="buy-button buy-button--endless" type="button">
+            <span>Endless Run</span>
+            <strong id="buyEndlessCost">100x - 100.00</strong>
+            <small>10 free Turbo lanes. Gates can extend the run.</small>
+            <i aria-hidden="true"><img src="./assets/symbols/orb.svg" alt="" /><img src="./assets/symbols/scatter.svg" alt="" /><img src="./assets/symbols/hoverboard.svg" alt="" /></i>
+          </button>
+          <button id="buyPowerButton" class="buy-button buy-button--power" type="button">
+            <span>Power-Up Collector</span>
+            <strong id="buyPowerCost">80x - 80.00</strong>
+            <small>Instant pickup grid with boosted collection values.</small>
+            <i aria-hidden="true"><img src="./assets/symbols/power-collect.svg" alt="" /><img src="./assets/symbols/chip.svg" alt="" /><img src="./assets/symbols/key.svg" alt="" /></i>
+          </button>
+          <button id="buyGodButton" class="buy-button buy-button--god" type="button">
+            <span>God Mode</span>
+            <strong id="buyGodCost">1000x - 1000.00</strong>
+            <small>All-or-nothing. Either MAX 15,000x hits or the run pays 0.</small>
+            <i aria-hidden="true"><img src="./assets/symbols/max.svg" alt="" /><img src="./assets/symbols/wild-dash.svg" alt="" /><img src="./assets/symbols/wipeout.svg" alt="" /></i>
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="autoRunDialog" class="feature-buy-dialog auto-run-dialog" aria-labelledby="autoRunTitle">
+      <div class="dialog-head">
+        <div>
+          <span class="eyebrow">Turbo only</span>
+          <h2 id="autoRunTitle">Auto Run</h2>
+        </div>
+        <button id="closeAutoRunButton" class="mini-button" type="button" aria-label="Close auto run menu">X</button>
+      </div>
+      <div class="feature-buy-content">
+        <p class="feature-buy-lede">Choose how many Turbo runs to play. Auto always switches to Turbo speed.</p>
+        <div class="auto-run-grid" aria-label="Auto run choices">
+          <button class="auto-option" type="button" data-auto-runs="5">5</button>
+          <button class="auto-option" type="button" data-auto-runs="10">10</button>
+          <button class="auto-option" type="button" data-auto-runs="20">20</button>
+          <button class="auto-option" type="button" data-auto-runs="50">50</button>
+          <button class="auto-option" type="button" data-auto-runs="100">100</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="paytableDialog" class="paytable-dialog" aria-labelledby="paytableTitle">
+      <div class="dialog-head">
+        <div>
+          <span class="eyebrow">Math & rules</span>
+          <h2 id="paytableTitle">Paytable</h2>
+        </div>
+        <button id="closePaytableButton" class="mini-button" type="button" aria-label="Close paytable">X</button>
+      </div>
+      <div id="paytableContent" class="paytable-content"></div>
+    </dialog>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
